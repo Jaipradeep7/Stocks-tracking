@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ValuScope — Cheap Stock Screener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@300;400;500&display=swap"/>
+<style>
+:root {
+  --bg: #07090f;
+  --bg2: #0d1117;
+  --bg3: #131920;
+  --border: #1e2d3d;
+  --border2: #243447;
+  --text: #c8d6e5;
+  --text-dim: #5a7a95;
+  --text-bright: #e8f4ff;
+  --green: #00d68f;
+  --green-dim: #00a86b22;
+  --red: #ff4757;
+  --red-dim: #ff475722;
+  --yellow: #ffd32a;
+  --yellow-dim: #ffd32a22;
+  --blue: #1e90ff;
+  --blue-dim: #1e90ff18;
+  --accent: #00d68f;
+  --mono: 'IBM Plex Mono', monospace;
+  --serif: 'DM Serif Display', serif;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,214,143,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,214,143,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow orb */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(0,214,143,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+
+/* ── HEADER ─────────────────────────────────────────── */
+header {
+  padding: 32px 0 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.logo-name {
+  font-family: var(--serif);
+  font-size: 28px;
+  color: var(--text-bright);
+  letter-spacing: -0.5px;
+}
+
+.logo-tag {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  border: 1px solid var(--accent);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+.header-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── CONTROLS ────────────────────────────────────────── */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+  flex-wrap: wrap;
+}
+
+.tab-group {
+  display: flex;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.tab {
+  padding: 8px 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+
+.tab.active {
+  background: var(--green-dim);
+  color: var(--green);
+  border-right: 1px solid var(--border);
+}
+
+.tab:hover:not(.active) { color: var(--text); background: var(--bg3); }
+
+.filter-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 6px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.chip.active {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: var(--yellow-dim);
+}
+
+.chip:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+.spacer { flex: 1; }
+
+.refresh-btn {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.refresh-btn:hover { background: var(--green-dim); }
+.refresh-btn.loading { opacity: 0.5; cursor: not-allowed; }
+
+/* ── STATS BAR ──────────────────────────────────────── */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.stat-card.green::before { background: var(--green); }
+.stat-card.yellow::before { background: var(--yellow); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-card.red::before { background: var(--red); }
+
+.stat-label { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-family: var(--serif); font-size: 32px; color: var(--text-bright); }
+.stat-sub { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+
+/* ── TABLE ──────────────────────────────────────────── */
+.table-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.table-header-bar {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  background: var(--bg3);
+}
+
+.table-title { font-size: 11px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+
+.search-input {
+  margin-left: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  width: 200px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--text-dim); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+thead th:hover { color: var(--text); }
+thead th.sorted { color: var(--accent); }
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  cursor: pointer;
+}
+
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--bg3); }
+
+td {
+  padding: 12px 16px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.td-company { max-width: 200px; }
+.company-name { color: var(--text-bright); font-weight: 500; font-size: 13px; margin-bottom: 2px; }
+.company-ticker { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+.company-sector { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+
+.flag { font-size: 14px; margin-right: 6px; }
+
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.tag-buy { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,214,143,0.3); }
+.tag-hold { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(255,211,42,0.3); }
+.tag-sell { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+.tag-watch { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(30,144,255,0.3); }
+
+.val-good { color: var(--green); }
+.val-ok { color: var(--yellow); }
+.val-bad { color: var(--red); }
+.val-na { color: var(--text-dim); }
+
+/* Score bar */
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bar-bg { width: 60px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+.score-num { font-size: 11px; }
+
+/* ── LOADING STATE ──────────────────────────────────── */
+.loading-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  gap: 16px;
+}
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text { font-size: 12px; color: var(--text-dim); letter-spacing: 1px; }
+
+/* ── DISCLAIMER ─────────────────────────────────────── */
+.disclaimer {
+  padding: 20px 0;
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+/* ── API SETUP BANNER ───────────────────────────────── */
+.setup-banner {
+  background: var(--bg2);
+  border: 1px solid var(--yellow);
+  border-radius: 4px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: none;
+}
+
+.setup-banner.show { display: block; }
+.setup-title { color: var(--yellow); font-size: 12px; letter-spacing: 1px; margin-bottom: 12px; }
+.setup-body { font-size: 11px; color: var(--text-dim); line-height: 1.8; }
+.setup-body a { color: var(--accent); text-decoration: none; }
+.setup-body code { background: var(--bg3); padding: 2px 6px; border-radius: 2px; color: var(--text); }
+
+/* ── TOOLTIP ─────────────────────────────────────────── */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-size: 10px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 100;
+}
+[data-tip]:hover::after { opacity: 1; }
+
+/* ── VALUATION LEGEND ───────────────────────────────── */
+.legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: var(--bg3);
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .table-wrap { overflow-x: auto; }
+}
+@media (max-width: 600px) {
+  .stats-bar { grid-template-columns: 1fr; }
+  .logo-name { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <span class="logo-name">ValuScope</span>
+      <span class="logo-tag">Free Screener</span>
+    </div>
+    <div class="header-meta">
+      <span class="live-dot"></span>
+      <span id="lastUpdated">Fetching data…</span><br/>
+      NSE · NYSE · NASDAQ · BSE
+    </div>
+  </header>
+
+  <!-- SETUP BANNER -->
+  <div class="setup-banner" id="setupBanner">
+    <div class="setup-title">⚙ API KEYS REQUIRED — READ SETUP.md</div>
+    <div class="setup-body">
+      This screener uses <strong>Financial Modeling Prep (FMP)</strong> free tier &amp; <strong>Yahoo Finance</strong> public endpoints.<br/>
+      1. Get a free FMP key at <a href="https://financialmodelingprep.com/developer/docs/" target="_blank">financialmodelingprep.com</a> (250 req/day free)<br/>
+      2. Open <code>functions/api/stocks.js</code> (Cloudflare Worker) and set <code>FMP_API_KEY</code> in your Cloudflare environment variables.<br/>
+      3. Deploy with <code>wrangler pages deploy public</code>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="tab-group">
+      <button class="tab active" data-market="all">All</button>
+      <button class="tab" data-market="IN">🇮🇳 India</button>
+      <button class="tab" data-market="US">🇺🇸 USA</button>
+    </div>
+    <div class="filter-group">
+      <button class="chip active" data-filter="all">All Ratings</button>
+      <button class="chip" data-filter="Strong Buy">Strong Buy</button>
+      <button class="chip" data-filter="Buy">Buy</button>
+      <button class="chip" data-filter="Hold">Hold</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="refresh-btn" id="refreshBtn">
+      <span>↻</span> Refresh
+    </button>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-card green">
+      <div class="stat-label">Strong Buys</div>
+      <div class="stat-value" id="statBuy">—</div>
+      <div class="stat-sub">Deeply undervalued</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Avg PEG Ratio</div>
+      <div class="stat-value" id="statPEG">—</div>
+      <div class="stat-sub">Below 1.0 = cheap</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Stocks Tracked</div>
+      <div class="stat-value" id="statTotal">—</div>
+      <div class="stat-sub">IN + US markets</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Avg P/E Screen</div>
+      <div class="stat-value" id="statPE">—</div>
+      <div class="stat-sub">Universe median</div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <div class="table-header-bar">
+      <span class="table-title" id="tableTitle">Valuation Screener</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search ticker / name…"/>
+    </div>
+    <div id="tableContainer">
+      <div class="loading-overlay">
+        <div class="spinner"></div>
+        <span class="loading-text">Fetching valuations…</span>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>P/E &lt; 15 or PEG &lt; 0.5 (Deep Value)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>P/E 15–25 or PEG 0.5–1.0 (Fair)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>P/E &gt; 25 or PEG &gt; 1.0 (Expensive)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--text-dim)"></div>N/A — no data available</div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠ DISCLAIMER: This tool is for informational purposes only and does not constitute financial advice.
+    Valuations sourced from Financial Modeling Prep (FMP) free API and Yahoo Finance public endpoints.
+    Data may be delayed up to 24 hours. Always do your own due diligence before investing.
+    PEG &lt; 0.5 and P/E &lt; 15 are used as cheap valuation thresholds. Past performance ≠ future results.
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
