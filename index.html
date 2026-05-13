@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEG Screener Pro India</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <h1>PEG Screener Pro 🇮🇳</h1>
+  <button onclick="loadStocks()">Refresh</button>
+</header>
+
+<section class="hero">
+  <h2>Indian Stocks with PEG Ratio &lt; 1</h2>
+  <p>3D Black & Gold Premium Dashboard</p>
+</section>
+
+<div class="stats">
+  <div class="card">
+    <h3 id="count">0</h3>
+    <p>Stocks Screened</p>
+  </div>
+
+  <div class="card">
+    <h3 id="avgPeg">0</h3>
+    <p>Average PEG</p>
+  </div>
+</div>
+
+<section class="table-container">
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Name</th>
+<th>Price</th>
+<th>PEG Ratio</th>
+<th>Sector</th>
+</tr>
+</thead>
+
+<tbody id="stockTable"></tbody>
+</table>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
