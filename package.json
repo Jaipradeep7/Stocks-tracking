@@ -1,0 +1,13 @@
+{
+  "name": "peg-screener-pro",
+  "version": "1.0.0",
+  "description": "Live PEG ratio screener for Indian & US stocks – deployed on Cloudflare Pages",
+  "scripts": {
+    "dev": "wrangler pages dev . --port 8788",
+    "deploy": "wrangler pages deploy . --project-name peg-screener-pro",
+    "build": "echo 'No build step required for static site'"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

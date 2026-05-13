@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PEG Screener Pro – Live Indian & US Stock Valuations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="#00d084"/>
+          <path d="M6 22L12 14L18 18L26 8" stroke="#0a0e1a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="26" cy="8" r="2.5" fill="#0a0e1a"/>
+        </svg>
+        <span class="brand-name">PEG<em>Screener</em> Pro</span>
+        <span class="brand-badge">LIVE</span>
+      </div>
+      <div class="header-actions">
+        <span class="last-updated" id="lastUpdated">Not loaded yet</span>
+        <button class="btn-refresh" id="refreshBtn" onclick="app.load()">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M14 8A6 6 0 1 1 8 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 2l2.5 2.5L8 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO TAGLINE -->
+  <div class="hero-bar">
+    <span>Screening for <strong>PEG &lt; 1</strong> — where growth trades at a discount to earnings</span>
+  </div>
+
+  <main class="main-content">
+
+    <!-- MARKET TABS -->
+    <nav class="market-tabs" role="tablist">
+      <button class="mktab active" data-market="US" role="tab" aria-selected="true" onclick="app.setMarket('US')">
+        <span class="flag">🇺🇸</span> US Stocks
+        <span class="tab-count" id="countUS">—</span>
+      </button>
+      <button class="mktab" data-market="IN" role="tab" aria-selected="false" onclick="app.setMarket('IN')">
+        <span class="flag">🇮🇳</span> Indian Stocks
+        <span class="tab-count" id="countIN">—</span>
+      </button>
+      <button class="mktab" data-market="ALL" role="tab" aria-selected="false" onclick="app.setMarket('ALL')">
+        <span class="flag">🌍</span> Both Markets
+        <span class="tab-count" id="countALL">—</span>
+      </button>
+    </nav>
+
+    <!-- STATS ROW -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-num" id="statScreened">—</div>
+        <div class="stat-lbl">Stocks Screened</div>
+      </div>
+      <div class="stat-card highlight-card">
+        <div class="stat-num green" id="statPegCount">—</div>
+        <div class="stat-lbl">Value Picks (PEG &lt; 1)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statAvgPeg">—</div>
+        <div class="stat-lbl">Avg PEG (screened)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num green" id="statBuyCount">—</div>
+        <div class="stat-lbl">Buy / Strong Buy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num yellow" id="statAvgUpside">—</div>
+        <div class="stat-lbl">Avg Analyst Upside</div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <div class="filter-left">
+        <div class="filter-item">
+          <label>Max PEG</label>
+          <select id="filterMaxPeg" onchange="app.render()">
+            <option value="1.0">PEG &lt; 1.0</option>
+            <option value="0.75">PEG &lt; 0.75</option>
+            <option value="0.5">PEG &lt; 0.5</option>
+            <option value="2.0">PEG &lt; 2.0</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>Analyst Rating</label>
+          <select id="filterRating" onchange="app.render()">
+            <option value="all">All Ratings</option>
+            <option value="strong_buy">Strong Buy Only</option>
+            <option value="buy_up">Buy &amp; Above</option>
+            <option value="hold_up">Hold &amp; Above</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>Sort By</label>
+          <select id="filterSort" onchange="app.render()">
+            <option value="peg_asc">PEG ↑ (lowest first)</option>
+            <option value="upside_desc">Upside % ↓</option>
+            <option value="mktcap_desc">Market Cap ↓</option>
+            <option value="pe_asc">P/E Ratio ↑</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>Search</label>
+          <input type="text" id="filterSearch" placeholder="Symbol or name…" oninput="app.render()">
+        </div>
+      </div>
+      <div class="filter-right">
+        <span class="result-count" id="resultCount">— results</span>
+        <button class="btn-export" onclick="app.exportCSV()">⬇ CSV</button>
+      </div>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div class="loading-state" id="loadingState">
+      <div class="loader-ring"></div>
+      <div class="loader-text">
+        <p>Fetching live market data from Yahoo Finance…</p>
+        <p class="loader-sub">Screening PEG ratios across 130+ stocks</p>
+      </div>
+    </div>
+
+    <!-- ERROR STATE -->
+    <div class="error-state" id="errorState" style="display:none">
+      <div class="error-icon">⚠</div>
+      <div class="error-body">
+        <strong>Couldn't load stock data</strong>
+        <p id="errorMsg">Check your network connection and try again.</p>
+        <button class="btn-refresh" onclick="app.load()">Try Again</button>
+      </div>
+    </div>
+
+    <!-- TABLE WRAPPER -->
+    <div class="table-scroll" id="tableWrapper" style="display:none">
+      <table class="stock-table" id="stockTable">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-sym">Symbol</th>
+            <th class="col-name">Company</th>
+            <th class="col-mkt">Mkt</th>
+            <th class="col-num">Price</th>
+            <th class="col-num">Chg%</th>
+            <th class="col-peg">PEG</th>
+            <th class="col-num">P/E<br><small>Trail</small></th>
+            <th class="col-num">P/E<br><small>Fwd</small></th>
+            <th class="col-num">P/B</th>
+            <th class="col-num">EV/EBITDA</th>
+            <th class="col-num">Market Cap</th>
+            <th class="col-num">Target</th>
+            <th class="col-num">Upside%</th>
+            <th class="col-num">Div%</th>
+            <th class="col-rating">Rating</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState" style="display:none">
+      <p>No stocks match your current filters.</p>
+      <button onclick="app.resetFilters()">Reset Filters</button>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <footer class="site-footer">
+      <p>
+        Data sourced live from Yahoo Finance via Cloudflare Workers proxy. Refreshed every ~5 minutes.
+        <strong>Not financial advice.</strong> PEG ratio availability varies by stock.
+        Always verify with a licensed financial advisor before investing.
+      </p>
+      <p class="footer-meta">Built for deployment on Cloudflare Pages · Free-tier APIs only · No keys required</p>
+    </footer>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
